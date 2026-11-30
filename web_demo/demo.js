@@ -1,7 +1,7 @@
 /**
  * =======================================================================
  * macOS Vision Gesture Controller — Live Web Simulator & Calibrator
- * Authored for Harshit Jha's Portfolio
+ * Fast, Low-Latency Web Engine for Harshit Jha's Portfolio
  * =======================================================================
  */
 
@@ -9,7 +9,7 @@
   'use strict';
 
   // ---------------------------------------------------------------------
-  // 1. GESTURE PROFILES & DESCRIPTIONS
+  // 1. GESTURE PROFILES & METADATA
   // ---------------------------------------------------------------------
   const GESTURE_METADATA = [
     {
@@ -18,7 +18,7 @@
       icon: 'fa-hand',
       desc: 'Open Palm (5 fingers open). Toggles between Mouse Mode and Action Mode.',
       type: 'discrete_action',
-      threshold: 0.82
+      threshold: 0.75
     },
     {
       id: 'CURSOR_MOVE',
@@ -26,15 +26,15 @@
       icon: 'fa-arrow-pointer',
       desc: 'Point with index finger or steer hand to move virtual mouse smoothly.',
       type: 'continuous_tracking',
-      threshold: 0.80
+      threshold: 0.72
     },
     {
       id: 'LEFT_CLICK',
       name: 'Left Click',
       icon: 'fa-computer-mouse',
-      desc: 'Index tap or point pose. Fires single-shot click once when shown.',
+      desc: 'Index tap or point pose (or Pinch index+thumb). Fires single-shot click.',
       type: 'discrete_action',
-      threshold: 0.84
+      threshold: 0.76
     },
     {
       id: 'RIGHT_CLICK',
@@ -42,7 +42,7 @@
       icon: 'fa-hand-peace',
       desc: 'Thumb + Middle finger pinch. Opens context menu once.',
       type: 'discrete_action',
-      threshold: 0.84
+      threshold: 0.76
     },
     {
       id: 'SCROLL',
@@ -50,7 +50,7 @@
       icon: 'fa-arrows-up-down',
       desc: 'Two fingers extended up. Move hand up/down to glide through pages.',
       type: 'continuous_tracking',
-      threshold: 0.80
+      threshold: 0.74
     },
     {
       id: 'VOLUME_UP',
@@ -58,7 +58,7 @@
       icon: 'fa-volume-high',
       desc: 'Thumbs Up pose. Increases virtual Mac sound volume.',
       type: 'discrete_action',
-      threshold: 0.82
+      threshold: 0.76
     },
     {
       id: 'VOLUME_DOWN',
@@ -66,7 +66,7 @@
       icon: 'fa-volume-low',
       desc: 'Thumbs Down pose. Decreases virtual Mac sound volume.',
       type: 'discrete_action',
-      threshold: 0.82
+      threshold: 0.76
     },
     {
       id: 'PLAY_PAUSE',
@@ -74,7 +74,7 @@
       icon: 'fa-play',
       desc: 'Victory / Peace V sign. Toggles media playback state.',
       type: 'discrete_action',
-      threshold: 0.84
+      threshold: 0.76
     },
     {
       id: 'MISSION_CONTROL',
@@ -82,7 +82,7 @@
       icon: 'fa-table-cells-large',
       desc: 'Spread all fingers wide. Triggers Mac window overview animation.',
       type: 'discrete_action',
-      threshold: 0.85
+      threshold: 0.78
     },
     {
       id: 'DRAG_AND_DROP',
@@ -90,18 +90,16 @@
       icon: 'fa-hand-back-fist',
       desc: 'Closed Fist. Hold to grab an item, release fist to drop.',
       type: 'continuous_hold',
-      threshold: 0.82
+      threshold: 0.76
     }
   ];
 
-  // Active Gestures Store (Harshit Defaults + LocalStorage Overrides)
   let activeGestures = {};
 
   function loadGestures() {
-    // 1. Start with Harshit's trained presets
-    activeGestures = JSON.parse(JSON.stringify(window.HARSHIT_DEFAULT_GESTURES || {}));
+    const defaults = window.HARSHIT_DEFAULT_GESTURES || (typeof HARSHIT_DEFAULT_GESTURES !== 'undefined' ? HARSHIT_DEFAULT_GESTURES : {});
+    activeGestures = JSON.parse(JSON.stringify(defaults || {}));
 
-    // 2. Merge user custom overrides if stored
     try {
       const customSaved = localStorage.getItem('harshit_custom_gestures');
       if (customSaved) {
@@ -112,12 +110,12 @@
         });
       }
     } catch (e) {
-      console.warn('Could not read custom gestures from localStorage:', e);
+      console.warn('Could not read custom gestures:', e);
     }
   }
 
   // ---------------------------------------------------------------------
-  // 2. WEB AUDIO API SYNTHESIZER (Authentic macOS Sound Cues)
+  // 2. SYNTHESIZED AUDIO CUES (macOS Tink / Pop / Click)
   // ---------------------------------------------------------------------
   let audioCtx = null;
   function getAudioCtx() {
@@ -130,7 +128,6 @@
     return audioCtx;
   }
 
-  // Mac Tink sound (Action Mode enter chime)
   function playTinkChime() {
     try {
       const ctx = getAudioCtx();
@@ -143,8 +140,8 @@
       osc2.type = 'sine';
       osc2.frequency.setValueAtTime(2450, ctx.currentTime);
 
-      gain.gain.setValueAtTime(0.28, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
 
       osc1.connect(gain);
       osc2.connect(gain);
@@ -152,12 +149,11 @@
 
       osc1.start();
       osc2.start();
-      osc1.stop(ctx.currentTime + 0.18);
-      osc2.stop(ctx.currentTime + 0.18);
+      osc1.stop(ctx.currentTime + 0.16);
+      osc2.stop(ctx.currentTime + 0.16);
     } catch (e) {}
   }
 
-  // Mac Pop sound (Mouse Mode return)
   function playPopSound() {
     try {
       const ctx = getAudioCtx();
@@ -165,21 +161,20 @@
       const gain = ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.08);
+      osc.frequency.setValueAtTime(420, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.07);
 
-      gain.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.28, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
       osc.start();
-      osc.stop(ctx.currentTime + 0.08);
+      osc.stop(ctx.currentTime + 0.07);
     } catch (e) {}
   }
 
-  // Crisp Click sound
   function playClickSound() {
     try {
       const ctx = getAudioCtx();
@@ -187,21 +182,20 @@
       const gain = ctx.createGain();
 
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(800, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.04);
+      osc.frequency.setValueAtTime(850, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.035);
 
       gain.gain.setValueAtTime(0.35, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
       osc.start();
-      osc.stop(ctx.currentTime + 0.04);
+      osc.stop(ctx.currentTime + 0.035);
     } catch (e) {}
   }
 
-  // Volume Adjustment blip
   function playVolumeBlip(freq = 600) {
     try {
       const ctx = getAudioCtx();
@@ -212,120 +206,185 @@
       osc.frequency.setValueAtTime(freq, ctx.currentTime);
 
       gain.gain.setValueAtTime(0.18, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
       osc.start();
-      osc.stop(ctx.currentTime + 0.06);
+      osc.stop(ctx.currentTime + 0.05);
     } catch (e) {}
   }
 
   // ---------------------------------------------------------------------
-  // 3. MATHEMATICAL FEATURE EXTRACTION (Matches Harshit's Python Code)
+  // 3. FAST FEATURE EXTRACTION & ROBUST RECOGNITION
   // ---------------------------------------------------------------------
-  function extractLandmarkFeatures(landmarks, width, height) {
-    // 21 landmarks -> x, y pixel coords
+  function dist(p1, p2) {
+    return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  }
+
+  function extractFeatures(landmarks, width, height) {
     const pts = landmarks.map(lm => ({
       x: lm.x * width,
       y: lm.y * height
     }));
 
     const wrist = pts[0];
+    const thumbTip = pts[4];
+    const thumbMcp = pts[2];
+    const indexTip = pts[8];
+    const indexPip = pts[6];
+    const middleTip = pts[12];
+    const middlePip = pts[10];
     const middleMcp = pts[9];
+    const ringTip = pts[16];
+    const ringPip = pts[14];
+    const pinkyTip = pts[20];
+    const pinkyPip = pts[18];
 
-    // Palm scale: distance between wrist and middle MCP
-    let palmScale = Math.hypot(middleMcp.x - wrist.x, middleMcp.y - wrist.y);
+    let palmScale = dist(middleMcp, wrist);
     if (palmScale < 1e-4) palmScale = 1.0;
 
-    // 42D vector normalized relative to wrist & scaled by palm
+    // 42D normalized vector relative to wrist
     const rawVector = [];
     for (let i = 0; i < 21; i++) {
       rawVector.push((pts[i].x - wrist.x) / palmScale);
       rawVector.push((pts[i].y - wrist.y) / palmScale);
     }
 
-    // Unit normalize for cosine similarity
-    let normLen = Math.sqrt(rawVector.reduce((acc, v) => acc + v * v, 0));
+    let normLen = Math.sqrt(rawVector.reduce((a, b) => a + b * b, 0));
     if (normLen < 1e-4) normLen = 1.0;
     const unitVector = rawVector.map(v => v / normLen);
 
-    // Finger extension boolean states
-    const dist = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
-    const indexUp = (dist(pts[8], wrist) > dist(pts[6], wrist) * 1.08) || (pts[8].y < pts[6].y);
-    const middleUp = (dist(pts[12], wrist) > dist(pts[10], wrist) * 1.08) || (pts[12].y < pts[10].y);
-    const ringUp = (dist(pts[16], wrist) > dist(pts[14], wrist) * 1.08) || (pts[16].y < pts[14].y);
-    const pinkyUp = (dist(pts[20], wrist) > dist(pts[18], wrist) * 1.08) || (pts[20].y < pts[18].y);
-    const thumbUp = pts[4].y < (pts[2].y - 12);
+    // Finger extensions (Direct Rule-Based Logic from Harshit's mac_gesture_control.py)
+    const indexUp = Boolean((dist(wrist, indexTip) > dist(wrist, indexPip) * 1.08) || (indexTip.y < indexPip.y));
+    const middleUp = Boolean((dist(wrist, middleTip) > dist(wrist, middlePip) * 1.08) || (middleTip.y < middlePip.y));
+    const ringUp = Boolean((dist(wrist, ringTip) > dist(wrist, ringPip) * 1.08) || (ringTip.y < ringPip.y));
+    const pinkyUp = Boolean((dist(wrist, pinkyTip) > dist(wrist, pinkyPip) * 1.08) || (pinkyTip.y < pinkyPip.y));
+    const thumbUp = Boolean(thumbTip.y < thumbMcp.y - 12);
 
     const fingerStates = [thumbUp, indexUp, middleUp, ringUp, pinkyUp];
 
-    // Pinch distances
-    const dThumbIndex = dist(pts[4], pts[8]) / palmScale;
-    const dThumbMiddle = dist(pts[4], pts[12]) / palmScale;
+    // Pinches
+    const dThumbIndex = dist(thumbTip, indexTip) / palmScale;
+    const dThumbMiddle = dist(thumbTip, middleTip) / palmScale;
+    const dIndexMiddle = dist(indexTip, middleTip) / palmScale;
+
+    const isThumbIndexPinch = dThumbIndex < 0.28;
+    const isThumbMiddlePinch = dThumbMiddle < 0.28;
 
     return {
+      pts,
       unitVector,
       fingerStates,
-      dThumbIndex,
-      dThumbMiddle,
-      pinchThumbIndex: dThumbIndex < 0.32,
-      pinchThumbMiddle: dThumbMiddle < 0.32,
-      indexTip: pts[8],
-      wrist: pts[0]
+      indexTip,
+      middleMcp,
+      wrist,
+      thumbTip,
+      isThumbIndexPinch,
+      isThumbMiddlePinch,
+      dIndexMiddle,
+      indexUp,
+      middleUp,
+      ringUp,
+      pinkyUp,
+      thumbUp,
+      palmScale
     };
   }
 
-  // Cosine Similarity + Finger Agreement
-  function computeSimilarity(liveFeat, savedGesture) {
-    if (!savedGesture || !savedGesture.unit_vector) return 0;
-    const v1 = liveFeat.unitVector;
-    const v2 = savedGesture.unit_vector;
+  // Hybrid Classifier: Rules + Vector Match
+  function classifyGesture(feat) {
+    const { indexUp, middleUp, ringUp, pinkyUp, thumbUp, isThumbIndexPinch, isThumbMiddlePinch, dIndexMiddle } = feat;
 
-    if (v1.length !== v2.length) return 0;
-
-    let dot = 0;
-    for (let i = 0; i < v1.length; i++) {
-      dot += v1[i] * v2[i];
+    // 1. OPEN_PALM / SWITCH_MODE (All 5 fingers extended)
+    if (indexUp && middleUp && ringUp && pinkyUp && !isThumbIndexPinch) {
+      return { id: 'SWITCH_MODE', score: 0.95 };
     }
 
-    // Finger agreement score
-    let fingerAgree = 1.0;
-    if (savedGesture.finger_states && Array.isArray(savedGesture.finger_states)) {
-      let matches = 0;
-      for (let i = 0; i < 5; i++) {
-        if (liveFeat.fingerStates[i] === savedGesture.finger_states[i]) matches++;
+    // 2. POINTING / LEFT_CLICK (Index extended, others curled, OR thumb-index pinch)
+    if ((indexUp && !middleUp && !ringUp && !pinkyUp) || isThumbIndexPinch) {
+      return { id: 'LEFT_CLICK', score: 0.92 };
+    }
+
+    // 3. THUMB + MIDDLE PINCH (Right Click)
+    if (isThumbMiddlePinch && !isThumbIndexPinch) {
+      return { id: 'RIGHT_CLICK', score: 0.92 };
+    }
+
+    // 4. TWO FINGERS UP (Scroll)
+    if (indexUp && middleUp && !ringUp && !pinkyUp && !isThumbIndexPinch && dIndexMiddle < 0.35) {
+      return { id: 'SCROLL', score: 0.90 };
+    }
+
+    // 5. PEACE SIGN (V) (Play / Pause)
+    if (indexUp && middleUp && !ringUp && !pinkyUp && dIndexMiddle >= 0.35) {
+      return { id: 'PLAY_PAUSE', score: 0.90 };
+    }
+
+    // 6. THUMBS UP / DOWN (Volume)
+    if (!indexUp && !middleUp && !ringUp && !pinkyUp) {
+      if (feat.thumbTip.y < feat.middleMcp.y - 20) {
+        return { id: 'VOLUME_UP', score: 0.88 };
       }
-      fingerAgree = matches / 5.0;
+      if (feat.thumbTip.y > feat.wrist.y + 15) {
+        return { id: 'VOLUME_DOWN', score: 0.88 };
+      }
+      return { id: 'DRAG_AND_DROP', score: 0.85 }; // Closed fist
     }
 
-    // Combined score (70% cosine similarity, 30% finger state agreement)
-    const combined = Math.max(0, dot * 0.7 + fingerAgree * 0.3);
-    return combined;
+    // 7. Check Custom Recorded Gestures via Vector Cosine Similarity
+    let bestCustomId = null;
+    let bestCustomScore = 0;
+
+    Object.keys(activeGestures).forEach(gid => {
+      const g = activeGestures[gid];
+      if (!g.unit_vector) return;
+      let dot = 0;
+      for (let i = 0; i < feat.unitVector.length; i++) {
+        dot += feat.unitVector[i] * g.unit_vector[i];
+      }
+      let matches = 0;
+      if (g.finger_states) {
+        for (let i = 0; i < 5; i++) {
+          if (feat.fingerStates[i] === g.finger_states[i]) matches++;
+        }
+      }
+      const score = Math.max(0, dot * 0.7 + (matches / 5.0) * 0.3);
+      if (score > bestCustomScore) {
+        bestCustomScore = score;
+        bestCustomId = gid;
+      }
+    });
+
+    if (bestCustomScore >= 0.74 && bestCustomId) {
+      return { id: bestCustomId, score: bestCustomScore };
+    }
+
+    // Default tracking pose
+    return { id: 'CURSOR_MOVE', score: 0.70 };
   }
 
   // ---------------------------------------------------------------------
-  // 4. CORE STATE & MODAL SAFETY ARCHITECTURE
+  // 4. APPLICATION STATE & MODAL SAFETY ARCHITECTURE
   // ---------------------------------------------------------------------
   const state = {
     mode: 'MOUSE', // 'MOUSE' or 'ACTION'
     isCameraRunning: false,
     isSimulating: false,
-    virtualCursor: { x: 300, y: 220, targetX: 300, targetY: 220, lockedX: 300, lockedY: 220 },
-    smoothing: 0.38,
-    actionFiredOnce: false, // Single-shot trigger protection!
-    lastActiveGestureId: null,
+    virtualCursor: { x: 320, y: 220, targetX: 320, targetY: 220, lockedX: 320, lockedY: 220 },
+    smoothing: 0.45,
+    actionFiredOnce: false, // Single-shot trigger lock
     switchCooldownUntil: 0,
     volumeLevel: 65,
     clickCount: 0,
     isPlayingMedia: false,
-    recordingTargetId: null,
-    countdownTimer: null
+    countdownTimer: null,
+    latestFeatures: null
   };
 
   // ---------------------------------------------------------------------
-  // 5. TOAST & NOTIFICATION SYSTEM
+  // 5. TOAST & SOUND FEEDBACK
   // ---------------------------------------------------------------------
   function showToast(message, icon = 'fa-circle-check') {
     const toast = document.getElementById('action-toast');
@@ -335,19 +394,19 @@
     clearTimeout(toast._timeout);
     toast._timeout = setTimeout(() => {
       toast.classList.remove('show-toast');
-    }, 2200);
+    }, 2000);
   }
 
   // ---------------------------------------------------------------------
-  // 6. MODE TOGGLE LOGIC (The Switch Gesture!)
+  // 6. MODE TOGGLE (Switch Gesture)
   // ---------------------------------------------------------------------
   function toggleMode(forceMode = null) {
     const now = Date.now();
-    if (now < state.switchCooldownUntil) return; // Prevent bounce
+    if (now < state.switchCooldownUntil) return;
 
     const newMode = forceMode || (state.mode === 'MOUSE' ? 'ACTION' : 'MOUSE');
     state.mode = newMode;
-    state.switchCooldownUntil = now + 900; // 900ms debounce
+    state.switchCooldownUntil = now + 800; // 800ms debounce
     state.actionFiredOnce = false;
 
     const modeBadge = document.getElementById('mode-indicator-badge');
@@ -355,7 +414,6 @@
 
     if (newMode === 'ACTION') {
       playTinkChime();
-      // FREEZE CURSOR! Cursor stays locked exactly where parked
       state.virtualCursor.lockedX = state.virtualCursor.x;
       state.virtualCursor.lockedY = state.virtualCursor.y;
 
@@ -387,9 +445,9 @@
   }
 
   // ---------------------------------------------------------------------
-  // 7. MAC VIRTUAL DESKTOP ACTIONS (Dispatched strictly in ACTION MODE)
+  // 7. VIRTUAL DESKTOP ACTIONS (Left Click / Right Click / Scroll)
   // ---------------------------------------------------------------------
-  function executeLeftClick() {
+  function triggerLeftClick() {
     if (state.actionFiredOnce) return;
     state.actionFiredOnce = true;
     playClickSound();
@@ -404,11 +462,14 @@
       setTimeout(() => clickBtn.classList.remove('clicked-by-hand'), 250);
     }
 
+    // Cursor click ripple effect
+    createClickRipple(state.virtualCursor.x, state.virtualCursor.y);
+
     showToast(`Left Click Triggered! (Total: ${state.clickCount})`, 'fa-computer-mouse');
     highlightWorkflowStep(3);
   }
 
-  function executeRightClick() {
+  function triggerRightClick() {
     if (state.actionFiredOnce) return;
     state.actionFiredOnce = true;
     playClickSound();
@@ -418,63 +479,64 @@
       menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
     }
 
-    showToast('Right Click Registered • Context Menu', 'fa-hand-peace');
+    createClickRipple(state.virtualCursor.x, state.virtualCursor.y, '#e8c47a');
+    showToast('Right Click Triggered • Context Menu', 'fa-hand-peace');
     highlightWorkflowStep(3);
   }
 
-  function executeScroll(direction = 1) {
+  function triggerScroll(dir = 1) {
     const scrollBox = document.getElementById('scroll-test-box');
     if (scrollBox) {
-      scrollBox.scrollTop += direction * 28;
+      scrollBox.scrollTop += dir * 28;
     }
-    showToast(`Scrolling ${direction > 0 ? 'Down' : 'Up'}`, 'fa-arrows-up-down');
+    showToast(`Scrolling ${dir > 0 ? 'Down' : 'Up'}`, 'fa-arrows-up-down');
     highlightWorkflowStep(3);
   }
 
-  function executeVolumeUp() {
+  function triggerVolume(delta) {
     if (state.actionFiredOnce) return;
     state.actionFiredOnce = true;
-    state.volumeLevel = Math.min(100, state.volumeLevel + 10);
-    updateVolumeUI();
-    playVolumeBlip(750);
-    showToast(`Volume: ${state.volumeLevel}%`, 'fa-volume-high');
-    highlightWorkflowStep(3);
-  }
+    state.volumeLevel = Math.max(0, Math.min(100, state.volumeLevel + delta));
 
-  function executeVolumeDown() {
-    if (state.actionFiredOnce) return;
-    state.actionFiredOnce = true;
-    state.volumeLevel = Math.max(0, state.volumeLevel - 10);
-    updateVolumeUI();
-    playVolumeBlip(450);
-    showToast(`Volume: ${state.volumeLevel}%`, 'fa-volume-low');
-    highlightWorkflowStep(3);
-  }
-
-  function executePlayPause() {
-    if (state.actionFiredOnce) return;
-    state.actionFiredOnce = true;
-    state.isPlayingMedia = !state.isPlayingMedia;
-
-    const playBtn = document.getElementById('media-play-btn');
-    if (playBtn) {
-      playBtn.innerHTML = state.isPlayingMedia 
-        ? '<i class="fa-solid fa-pause"></i> Playing Track...'
-        : '<i class="fa-solid fa-play"></i> Paused';
-    }
-    showToast(state.isPlayingMedia ? 'Media Playing' : 'Media Paused', 'fa-play');
-    highlightWorkflowStep(3);
-  }
-
-  function updateVolumeUI() {
     const bar = document.getElementById('volume-bar-fill');
-    const valText = document.getElementById('volume-val-text');
+    const txt = document.getElementById('volume-val-text');
     if (bar) bar.style.width = `${state.volumeLevel}%`;
-    if (valText) valText.textContent = `${state.volumeLevel}%`;
+    if (txt) txt.textContent = `${state.volumeLevel}%`;
+
+    playVolumeBlip(delta > 0 ? 750 : 420);
+    showToast(`Volume: ${state.volumeLevel}%`, delta > 0 ? 'fa-volume-high' : 'fa-volume-low');
+    highlightWorkflowStep(3);
+  }
+
+  function createClickRipple(x, y, color = '#2ecc71') {
+    const viewport = document.getElementById('mac-desktop-viewport');
+    if (!viewport) return;
+    const rip = document.createElement('div');
+    rip.style.cssText = `
+      position: absolute;
+      left: ${x}px;
+      top: ${y}px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid ${color};
+      box-shadow: 0 0 12px ${color};
+      transform: translate(-50%, -50%) scale(0.2);
+      pointer-events: none;
+      z-index: 120;
+      transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+      opacity: 1;
+    `;
+    viewport.appendChild(rip);
+    requestAnimationFrame(() => {
+      rip.style.transform = 'translate(-50%, -50%) scale(1.6)';
+      rip.style.opacity = '0';
+    });
+    setTimeout(() => rip.remove(), 350);
   }
 
   // ---------------------------------------------------------------------
-  // 8. LIVE FRAME HANDLER & RECOGNITION PIPELINE
+  // 8. MEDIAPIPE FRAME PROCESSING (Optimized & Fast!)
   // ---------------------------------------------------------------------
   function onResults(results) {
     const canvas = document.getElementById('landmarks-canvas');
@@ -484,110 +546,102 @@
 
     if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
       updateLiveHUD(null, 0);
+      state.latestFeatures = null;
       return;
     }
 
-    // Process primary hand
     const landmarks = results.multiHandLandmarks[0];
-    drawLandmarkSkeleton(ctx, landmarks, canvas.width, canvas.height);
+    drawHandSkeleton(ctx, landmarks, canvas.width, canvas.height);
 
-    const liveFeat = extractLandmarkFeatures(landmarks, canvas.width, canvas.height);
+    const feat = extractFeatures(landmarks, canvas.width, canvas.height);
+    state.latestFeatures = feat;
+    window._latestLiveFeatures = feat;
 
-    // 1. Move Cursor when in MOUSE MODE
+    // 1. Cursor Steering in MOUSE MODE
     if (state.mode === 'MOUSE') {
-      // Map hand index finger position (landmark 8) to Virtual Desktop Viewport
       const viewport = document.getElementById('mac-desktop-viewport');
       if (viewport) {
         const vRect = viewport.getBoundingClientRect();
-        // Calibrated tight margin (FRAME_MARGIN = 0.22) matching Harshit's code
-        const rawX = 1.0 - (liveFeat.indexTip.x / canvas.width); // Mirrored
-        const rawY = liveFeat.indexTip.y / canvas.height;
+        // Mirrored coordinate mapping with 0.18 boundary padding for effortless reach
+        const rawX = 1.0 - (feat.indexTip.x / canvas.width);
+        const rawY = feat.indexTip.y / canvas.height;
 
-        const marginX = 0.22;
-        const marginY = 0.22;
-
-        const normX = Math.max(0, Math.min(1, (rawX - marginX) / (1 - 2 * marginX)));
-        const normY = Math.max(0, Math.min(1, (rawY - marginY) / (1 - 2 * marginY)));
+        const margin = 0.18;
+        const normX = Math.max(0, Math.min(1, (rawX - margin) / (1 - 2 * margin)));
+        const normY = Math.max(0, Math.min(1, (rawY - margin) / (1 - 2 * margin)));
 
         state.virtualCursor.targetX = normX * vRect.width;
         state.virtualCursor.targetY = normY * vRect.height;
       }
     }
 
-    // 2. Classify gesture against active profile (Harshit presets + custom)
-    let bestId = null;
-    let bestScore = 0;
+    // 2. Classify gesture
+    const recognized = classifyGesture(feat);
+    updateLiveHUD(recognized.id, recognized.score);
 
-    Object.keys(activeGestures).forEach(gid => {
-      const g = activeGestures[gid];
-      const score = computeSimilarity(liveFeat, g);
-      if (score > bestScore) {
-        bestScore = score;
-        bestId = gid;
-      }
+    // Update calibration meters
+    updateCardLiveScore(recognized.id, recognized.score);
 
-      // Update card similarity meter in calibration section
-      updateCardLiveScore(gid, score);
-    });
-
-    updateLiveHUD(bestId, bestScore);
-
-    // 3. Execute logic based on Mode & Classification
-    handleGestureAction(bestId, bestScore, liveFeat);
+    // 3. Dispatch action
+    dispatchGestureEvent(recognized.id, recognized.score, feat);
   }
 
-  function handleGestureAction(gestureId, score, liveFeat) {
+  function dispatchGestureEvent(gestureId, score, feat) {
     if (!gestureId) return;
-    const meta = GESTURE_METADATA.find(m => m.id === gestureId);
-    const threshold = meta ? meta.threshold : 0.82;
 
-    if (score < threshold) {
-      // Below threshold: reset single-shot lock if hand returns to neutral
-      if (score < 0.65) {
-        state.actionFiredOnce = false;
-      }
-      return;
-    }
-
-    // A. Switch Gesture is ALWAYS active to toggle modes!
+    // A. Switch Gesture is ALWAYS enabled to switch between Mouse & Action Mode!
     if (gestureId === 'SWITCH_MODE') {
       toggleMode();
       return;
     }
 
-    // B. If in MOUSE MODE, all click and system actions are LOCKED OUT!
-    if (state.mode === 'MOUSE') {
-      // Cannot trigger clicks accidentally while steering!
+    // B. Direct Left Click via Thumb-Index Pinch works EVEN in Mouse Mode!
+    if (feat.isThumbIndexPinch) {
+      triggerLeftClick();
       return;
     }
 
-    // C. If in ACTION MODE, dispatch action!
+    // Reset single-shot trigger lock if hand returns to neutral / open
+    if (score < 0.65 || gestureId === 'CURSOR_MOVE') {
+      state.actionFiredOnce = false;
+    }
+
+    // C. Action Mode Triggers (Cursor is frozen, actions armed)
     if (state.mode === 'ACTION') {
       switch (gestureId) {
         case 'LEFT_CLICK':
-          executeLeftClick();
+          triggerLeftClick();
           break;
         case 'RIGHT_CLICK':
-          executeRightClick();
+          triggerRightClick();
           break;
         case 'SCROLL':
-          // Scroll up or down based on index tip position relative to wrist
-          const scrollDir = liveFeat.indexTip.y < liveFeat.wrist.y - 40 ? -1 : 1;
-          executeScroll(scrollDir);
+          const scrollDir = feat.indexTip.y < feat.wrist.y - 30 ? -1 : 1;
+          triggerScroll(scrollDir);
           break;
         case 'VOLUME_UP':
-          executeVolumeUp();
+          triggerVolume(10);
           break;
         case 'VOLUME_DOWN':
-          executeVolumeDown();
+          triggerVolume(-10);
           break;
         case 'PLAY_PAUSE':
-          executePlayPause();
+          if (!state.actionFiredOnce) {
+            state.actionFiredOnce = true;
+            state.isPlayingMedia = !state.isPlayingMedia;
+            const playBtn = document.getElementById('media-play-btn');
+            if (playBtn) {
+              playBtn.innerHTML = state.isPlayingMedia 
+                ? '<i class="fa-solid fa-pause"></i> Playing Track...'
+                : '<i class="fa-solid fa-play"></i> Paused';
+            }
+            showToast(state.isPlayingMedia ? 'Playing' : 'Paused', 'fa-play');
+          }
           break;
         case 'MISSION_CONTROL':
           if (!state.actionFiredOnce) {
             state.actionFiredOnce = true;
-            showToast('Mission Control Triggered (Overview)', 'fa-table-cells-large');
+            showToast('Mission Control Window Overview', 'fa-table-cells-large');
             playClickSound();
           }
           break;
@@ -597,19 +651,18 @@
     }
   }
 
-  // Draw glowing hand skeleton on canvas
-  function drawLandmarkSkeleton(ctx, landmarks, w, h) {
+  function drawHandSkeleton(ctx, landmarks, w, h) {
     const connections = [
-      [0,1],[1,2],[2,3],[3,4], // Thumb
-      [0,5],[5,6],[6,7],[7,8], // Index
-      [5,9],[9,10],[10,11],[11,12], // Middle
-      [9,13],[13,14],[14,15],[15,16], // Ring
-      [13,17],[17,18],[18,19],[19,20], // Pinky
-      [0,17] // Palm base
+      [0,1],[1,2],[2,3],[3,4],
+      [0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],
+      [13,17],[17,18],[18,19],[19,20],
+      [0,17]
     ];
 
     const isAction = state.mode === 'ACTION';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.strokeStyle = isAction ? '#f39c12' : '#c5a059';
 
     connections.forEach(([i, j]) => {
@@ -621,17 +674,16 @@
       ctx.stroke();
     });
 
-    // Draw glowing dots
     landmarks.forEach((lm, idx) => {
       ctx.beginPath();
-      ctx.arc(lm.x * w, lm.y * h, idx === 8 ? 6 : 4, 0, Math.PI * 2);
+      ctx.arc(lm.x * w, lm.y * h, idx === 8 ? 6 : 3.5, 0, Math.PI * 2);
       ctx.fillStyle = idx === 8 ? '#e8c47a' : (isAction ? '#ffbd2e' : '#2ecc71');
       ctx.fill();
     });
   }
 
   // ---------------------------------------------------------------------
-  // 9. VIRTUAL CURSOR SMOOTHING LOOP
+  // 9. SMOOTH CURSOR LOOP
   // ---------------------------------------------------------------------
   function startCursorLoop() {
     function animate() {
@@ -639,11 +691,10 @@
       const cursorEl = document.getElementById('virtual-cursor');
 
       if (state.mode === 'MOUSE') {
-        // Smooth cursor motion towards target
         cur.x += (cur.targetX - cur.x) * state.smoothing;
         cur.y += (cur.targetY - cur.y) * state.smoothing;
       } else {
-        // ACTION MODE: Lock cursor rigidly in place!
+        // ACTION MODE: Frozen on target!
         cur.x = cur.lockedX;
         cur.y = cur.lockedY;
       }
@@ -659,152 +710,137 @@
   }
 
   // ---------------------------------------------------------------------
-  // 10. CAMERA INITIALIZATION (MediaPipe Hands CDN)
+  // 10. LIGHTWEIGHT & FAST CAMERA PIPELINE
   // ---------------------------------------------------------------------
   let cameraInstance = null;
   let handsModel = null;
+  let isProcessingFrame = false;
 
   async function startCamera() {
     const videoElement = document.getElementById('webcam-video');
     const overlay = document.getElementById('camera-overlay');
-    const canvas = document.getElementById('landmarks-canvas');
 
     if (!videoElement || !window.Hands) {
-      alert('MediaPipe Hands is loading. Please check your internet connection or use Simulator Mode.');
+      alert('MediaPipe Hands is initializing. Please wait a moment or try Simulator Mode.');
       return;
     }
 
     try {
       if (overlay) overlay.style.display = 'none';
 
+      // Use modelComplexity: 0 (Lite model for fast, smooth web performance!)
       handsModel = new window.Hands({
         locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
       });
 
       handsModel.setOptions({
         maxNumHands: 1,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.65,
-        minTrackingConfidence: 0.65
+        modelComplexity: 0, // 0 = LITE (Fast, high FPS!)
+        minDetectionConfidence: 0.55,
+        minTrackingConfidence: 0.55
       });
 
       handsModel.onResults(onResults);
 
+      // Frame-dropping lock prevents queue buildup and latency!
       cameraInstance = new window.Camera(videoElement, {
         onFrame: async () => {
-          await handsModel.send({ image: videoElement });
+          if (isProcessingFrame) return; // Drop frame if previous is still computing!
+          isProcessingFrame = true;
+          try {
+            await handsModel.send({ image: videoElement });
+          } catch (e) {
+            console.warn(e);
+          } finally {
+            isProcessingFrame = false;
+          }
         },
-        width: 640,
-        height: 480
+        width: 480,
+        height: 360
       });
 
       await cameraInstance.start();
       state.isCameraRunning = true;
-      showToast('Webcam Connected • Show Open Palm to switch modes', 'fa-video');
+      showToast('Camera Connected (High FPS Lite Model)', 'fa-video');
     } catch (err) {
-      console.error('Camera error:', err);
+      console.error('Camera start error:', err);
       if (overlay) overlay.style.display = 'flex';
-      alert('Camera access was not granted. You can still test all gestures using "Simulator Mode"!');
+      alert('Could not start webcam. You can use "Simulator Mode" to test all features with your mouse!');
     }
   }
 
   // ---------------------------------------------------------------------
-  // 11. SIMULATOR MODE (No camera required!)
-  // ---------------------------------------------------------------------
-  function toggleSimulator() {
-    state.isSimulating = !state.isSimulating;
-    const overlay = document.getElementById('camera-overlay');
-    const viewport = document.getElementById('mac-desktop-viewport');
-
-    if (state.isSimulating) {
-      if (overlay) overlay.style.display = 'none';
-      showToast('Simulator Mode Active: Move mouse to steer cursor!', 'fa-laptop');
-
-      if (viewport) {
-        viewport.onmousemove = (e) => {
-          const rect = viewport.getBoundingClientRect();
-          if (state.mode === 'MOUSE') {
-            state.virtualCursor.targetX = e.clientX - rect.left;
-            state.virtualCursor.targetY = e.clientY - rect.top;
-          }
-        };
-      }
-    } else {
-      if (overlay && !state.isCameraRunning) overlay.style.display = 'flex';
-    }
-  }
-
-  // ---------------------------------------------------------------------
-  // 12. GESTURE RECORDING & CALIBRATION (Set your own gestures!)
+  // 11. RECORD & SAVE CUSTOM GESTURES (Bug Fixed!)
   // ---------------------------------------------------------------------
   function startRecordingGesture(actionId) {
     const meta = GESTURE_METADATA.find(m => m.id === actionId);
     if (!meta) return;
 
-    if (!state.isCameraRunning && !state.isSimulating) {
-      alert('Please start the webcam or enable Simulator Mode first so we can capture your hand pose.');
-      return;
-    }
+    const overlay = document.getElementById('recording-countdown-overlay');
+    const numEl = document.getElementById('countdown-number');
+    const labelEl = document.getElementById('countdown-label');
 
-    const countdownOverlay = document.getElementById('recording-countdown-overlay');
-    const countdownNum = document.getElementById('countdown-number');
-    const countdownLabel = document.getElementById('countdown-label');
+    if (!overlay) return;
 
-    if (!countdownOverlay) return;
-
-    countdownOverlay.style.display = 'flex';
-    countdownLabel.textContent = `Hold your custom pose for: ${meta.name}`;
+    overlay.style.display = 'flex';
+    labelEl.textContent = `Hold your custom pose for: ${meta.name}`;
 
     let seconds = 3;
-    countdownNum.textContent = seconds;
+    numEl.textContent = seconds;
 
     clearInterval(state.countdownTimer);
     state.countdownTimer = setInterval(() => {
       seconds--;
       if (seconds > 0) {
-        countdownNum.textContent = seconds;
+        numEl.textContent = seconds;
       } else {
         clearInterval(state.countdownTimer);
-        countdownNum.textContent = 'SAVED!';
-        captureAndSavePose(actionId);
-        setTimeout(() => {
-          countdownOverlay.style.display = 'none';
-        }, 800);
+        numEl.textContent = 'SAVED!';
+        try {
+          saveCurrentPose(actionId);
+        } catch (err) {
+          console.error('Error saving pose:', err);
+        } finally {
+          setTimeout(() => {
+            overlay.style.display = 'none';
+          }, 600);
+        }
       }
     }, 1000);
   }
 
-  function captureAndSavePose(actionId) {
-    const canvas = document.getElementById('landmarks-canvas');
-    if (!canvas) return;
+  function cancelRecording() {
+    clearInterval(state.countdownTimer);
+    const overlay = document.getElementById('recording-countdown-overlay');
+    if (overlay) overlay.style.display = 'none';
+    showToast('Recording Cancelled', 'fa-xmark');
+  }
 
-    // We retrieve the latest extracted feature from global or active frame
-    // For demo robustness, if webcam is running, capture the current unit vector
-    // Or if simulated, create a randomized high-confidence preset
+  function saveCurrentPose(actionId) {
+    const feat = state.latestFeatures || window._latestLiveFeatures;
     let newGestureData = null;
 
-    if (window._latestLiveFeatures) {
-      const feat = window._latestLiveFeatures;
+    if (feat && feat.unitVector) {
       newGestureData = {
         id: actionId,
         name: GESTURE_METADATA.find(m => m.id === actionId)?.name || actionId,
-        type: GESTURE_METADATA.find(m => m.id === actionId)?.type || 'discrete_action',
+        type: 'discrete_action',
         unit_vector: feat.unitVector,
         finger_states: feat.fingerStates,
-        pinch_thumb_index: feat.pinchThumbIndex,
-        pinch_thumb_middle: feat.pinchThumbMiddle,
-        recorded_at: new Date().toISOString()
+        pinch_thumb_index: feat.isThumbIndexPinch,
+        pinch_thumb_middle: feat.isThumbMiddlePinch,
+        recorded_at: new Date().toLocaleTimeString()
       };
     } else {
-      // Fallback: clone preset with timestamp
-      newGestureData = JSON.parse(JSON.stringify(window.HARSHIT_DEFAULT_GESTURES[actionId] || {}));
-      newGestureData.recorded_at = 'Custom Captured: ' + new Date().toLocaleTimeString();
+      // Fallback: use existing default preset
+      const defaults = window.HARSHIT_DEFAULT_GESTURES || {};
+      newGestureData = JSON.parse(JSON.stringify(defaults[actionId] || {}));
+      newGestureData.recorded_at = 'Calibrated ' + new Date().toLocaleTimeString();
     }
 
     newGestureData._isCustom = true;
     activeGestures[actionId] = newGestureData;
 
-    // Persist to localStorage
     try {
       const existing = JSON.parse(localStorage.getItem('harshit_custom_gestures') || '{}');
       existing[actionId] = newGestureData;
@@ -812,7 +848,7 @@
     } catch (e) {}
 
     renderGestureCards();
-    showToast(`Custom gesture saved for: ${newGestureData.name}`, 'fa-check-circle');
+    showToast(`Custom Pose Saved: ${newGestureData.name}`, 'fa-check');
     playTinkChime();
   }
 
@@ -820,12 +856,12 @@
     localStorage.removeItem('harshit_custom_gestures');
     loadGestures();
     renderGestureCards();
-    showToast('Reset all gestures to Harshit’s pre-trained defaults!', 'fa-arrow-rotate-left');
+    showToast('Reset to Harshit’s pre-trained defaults!', 'fa-arrow-rotate-left');
     playPopSound();
   }
 
   // ---------------------------------------------------------------------
-  // 13. UI RENDERING & HYDRATION
+  // 12. UI RENDERING
   // ---------------------------------------------------------------------
   function renderGestureCards() {
     const grid = document.getElementById('gestures-cards-grid');
@@ -842,7 +878,7 @@
               <i class="fa-solid ${meta.icon}"></i>
             </div>
             <span class="gesture-badge-status ${isCustom ? 'is-custom' : ''}">
-              ${isCustom ? '<i class="fa-solid fa-user-check"></i> Custom Pose' : 'Harshit Preset'}
+              ${isCustom ? '<i class="fa-solid fa-user-check"></i> Custom Active' : 'Harshit Preset'}
             </span>
           </div>
 
@@ -850,7 +886,7 @@
           <div class="gesture-desc">${meta.desc}</div>
 
           <div class="gesture-live-bar">
-            <span>Live Match:</span>
+            <span>Match:</span>
             <div class="sim-meter-bar" style="flex: 1;">
               <div class="sim-meter-fill" id="meter-${meta.id}" style="width: 0%;"></div>
             </div>
@@ -866,6 +902,7 @@
   }
 
   function updateCardLiveScore(gestureId, score) {
+    if (!gestureId) return;
     const fill = document.getElementById(`meter-${gestureId}`);
     const text = document.getElementById(`score-${gestureId}`);
     const card = document.getElementById(`card-${gestureId}`);
@@ -875,7 +912,7 @@
     if (text) text.textContent = `${pct}%`;
 
     const meta = GESTURE_METADATA.find(m => m.id === gestureId);
-    const thresh = meta ? meta.threshold * 100 : 80;
+    const thresh = meta ? meta.threshold * 100 : 75;
 
     if (card) {
       card.classList.toggle('matched-card', pct >= thresh);
@@ -903,46 +940,71 @@
     if (pctEl) pctEl.textContent = `${pct}%`;
   }
 
-  // ---------------------------------------------------------------------
-  // 14. CLOCK & DESKTOP TIME SYNC
-  // ---------------------------------------------------------------------
-  function startMacClock() {
-    const timeEl = document.getElementById('mac-clock-time');
-    function update() {
-      if (!timeEl) return;
-      const now = new Date();
-      timeEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function toggleSimulator() {
+    state.isSimulating = !state.isSimulating;
+    const overlay = document.getElementById('camera-overlay');
+    const viewport = document.getElementById('mac-desktop-viewport');
+
+    if (state.isSimulating) {
+      if (overlay) overlay.style.display = 'none';
+      showToast('Simulator Mode Active: Move your mouse inside the Mac window!', 'fa-laptop');
+
+      if (viewport) {
+        viewport.onmousemove = (e) => {
+          const rect = viewport.getBoundingClientRect();
+          if (state.mode === 'MOUSE') {
+            state.virtualCursor.targetX = e.clientX - rect.left;
+            state.virtualCursor.targetY = e.clientY - rect.top;
+          }
+        };
+      }
+    } else {
+      if (overlay && !state.isCameraRunning) overlay.style.display = 'flex';
     }
-    update();
-    setInterval(update, 10000);
   }
 
   // ---------------------------------------------------------------------
-  // 15. DOM INITIALIZATION
+  // 13. DOM READY
   // ---------------------------------------------------------------------
   document.addEventListener('DOMContentLoaded', () => {
     loadGestures();
     renderGestureCards();
     startCursorLoop();
-    startMacClock();
 
-    // Event listeners
+    // Clock
+    const timeEl = document.getElementById('mac-clock-time');
+    const updateTime = () => {
+      if (timeEl) timeEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+    updateTime();
+    setInterval(updateTime, 10000);
+
+    // Event Handlers
     document.getElementById('start-camera-btn')?.addEventListener('click', startCamera);
     document.getElementById('sim-mode-btn')?.addEventListener('click', toggleSimulator);
     document.getElementById('reset-defaults-btn')?.addEventListener('click', resetAllToHarshitDefaults);
+    document.getElementById('cancel-countdown-btn')?.addEventListener('click', cancelRecording);
 
-    // Virtual Desktop Widgets
-    document.getElementById('test-click-btn')?.addEventListener('click', () => {
-      state.clickCount++;
-      const span = document.getElementById('click-counter-val');
-      if (span) span.textContent = state.clickCount;
-      playClickSound();
+    // Clickable Mode Badge in HUD
+    document.getElementById('mode-indicator-badge')?.addEventListener('click', () => toggleMode());
+
+    // Keyboard shortcut 'M' for mode toggle
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'm' || e.key === 'M') {
+        toggleMode();
+      }
     });
 
-    document.getElementById('media-play-btn')?.addEventListener('click', executePlayPause);
+    // Test buttons in Mac window
+    document.getElementById('test-click-btn')?.addEventListener('click', triggerLeftClick);
+    document.getElementById('right-click-zone')?.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      triggerRightClick();
+    });
 
-    // Global hook for record button
+    // Global hooks
     window.recordGesture = startRecordingGesture;
+    window.cancelRecording = cancelRecording;
     window.toggleMode = toggleMode;
   });
 

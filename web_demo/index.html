@@ -129,6 +129,9 @@
           <div class="recording-countdown-overlay" id="recording-countdown-overlay" style="display: none;">
             <div class="countdown-number" id="countdown-number">3</div>
             <div class="countdown-label" id="countdown-label">Hold pose steady...</div>
+            <button class="btn-cancel-countdown" id="cancel-countdown-btn" onclick="window.cancelRecording()" style="margin-top: 1rem; padding: 0.4rem 1rem; border-radius: 6px; background: rgba(255,255,255,0.1); border: 1px solid var(--border-color); color: var(--text-main); font-size: 0.8rem; cursor: pointer;">
+              <i class="fa-solid fa-xmark"></i> Cancel
+            </button>
           </div>
         </div>
 
@@ -136,9 +139,9 @@
         <div class="mode-hud-card">
           <div class="mode-badge-row">
             <span style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05rem; color: var(--text-muted);">Active State:</span>
-            <div class="mode-badge mode-mouse" id="mode-indicator-badge">
+            <button class="mode-badge mode-mouse" id="mode-indicator-badge" title="Click or Press 'M' to Toggle Mode" style="cursor: pointer; border: none; font-family: inherit;">
               <i class="fa-solid fa-location-crosshairs"></i> Mouse Mode (Steering)
-            </div>
+            </button>
           </div>
 
           <div class="detected-gesture-row">

@@ -590,3 +590,8 @@ const HARSHIT_DEFAULT_GESTURES = {
     "recorded_at": "2026-11-30 14:03:43"
   }
 };
+
+if (typeof window !== 'undefined') {
+  window.HARSHIT_DEFAULT_GESTURES = HARSHIT_DEFAULT_GESTURES;
+}
+
