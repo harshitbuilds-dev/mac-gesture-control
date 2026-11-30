@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>macOS Vision Gesture Controller — Live Web Simulator & Calibrator | Harshit Jha</title>
+  <meta name="description" content="Interactive browser-based live demo and calibration tool for macOS Hand Gesture Control. Experience the Modal Safety Architecture, switch gestures, and train custom poses.">
+
+  <!-- Google Fonts: Cinzel & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="demo.css">
+
+  <!-- MediaPipe Hands CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="demo-topbar">
+    <div class="topbar-left">
+      <a href="../" class="back-btn" title="Return to Harshit's Portfolio">
+        <i class="fa-solid fa-arrow-left"></i> Portfolio
+      </a>
+      <div class="demo-title-block">
+        <h1>macOS Vision <span>Gesture Controller</span></h1>
+        <p>Live Web Simulator & Gesture Calibrator • Created by Harshit Jha</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <a href="https://github.com/harshitbuilds-dev/mac-gesture-control" target="_blank" rel="noopener noreferrer" class="btn-repo-link">
+        <i class="fa-brands fa-github"></i> View GitHub Repository
+      </a>
+    </div>
+  </header>
+
+  <!-- Layout Container -->
+  <main class="demo-container">
+
+    <!-- =======================================================================
+         1. INTERACTIVE MANUAL & SWITCH GESTURE EXPLAINER
+         ======================================================================= -->
+    <section class="manual-banner">
+      <div class="manual-header">
+        <div class="manual-title">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>How It Works: The Modal Safety Architecture</span>
+        </div>
+        <span class="modal-safety-pill">
+          <i class="fa-solid fa-lock"></i> Zero-Misclick Guarantee
+        </span>
+      </div>
+
+      <div class="workflow-steps-grid">
+        <!-- Step 1 -->
+        <div class="step-card active-step" id="step-1">
+          <span class="step-badge">1</span>
+          <h3><i class="fa-solid fa-arrow-pointer" style="color: var(--color-mouse-mode);"></i> Steer in [MOUSE MODE]</h3>
+          <p>Hand movements only steer the cursor. All clicks, scrolls, and shortcuts are completely locked out so you never misclick while navigating.</p>
+          <span class="step-cue">Status: Cursor Unlocked</span>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-card" id="step-2">
+          <span class="step-badge">2</span>
+          <h3><i class="fa-solid fa-hand" style="color: var(--color-action-mode);"></i> Flash the Switch Gesture</h3>
+          <p>Show <strong>Open Palm (5 fingers open)</strong>. A Mac chime sounds, the top banner turns <strong>Amber [ACTION MODE]</strong>, and the cursor <strong>freezes on your target</strong>!</p>
+          <span class="step-cue">Switch Gesture: Open Palm</span>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-card" id="step-3">
+          <span class="step-badge">3</span>
+          <h3><i class="fa-solid fa-bolt" style="color: var(--accent-gold-bright);"></i> Trigger Single-Shot Action</h3>
+          <p>While the cursor is locked, trigger your action: <strong>Left Click</strong> (index point), <strong>Right Click</strong> (pinch), <strong>Scroll</strong>, or <strong>Volume</strong>. Executes once per gesture without repetition.</p>
+          <span class="step-cue">Fires Once • Zero Click Spam</span>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="step-card" id="step-4">
+          <span class="step-badge">4</span>
+          <h3><i class="fa-solid fa-rotate" style="color: var(--color-mouse-mode);"></i> Return to Mouse Mode</h3>
+          <p>Flash the <strong>Switch Gesture (Open Palm)</strong> again. A soft pop sound confirms you are back in <strong>[MOUSE MODE]</strong> to steer your cursor to the next target.</p>
+          <span class="step-cue">Toggle anytime with Open Palm</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         2. MAIN WORKSPACE: CAMERA ENGINE vs VIRTUAL MAC DESKTOP
+         ======================================================================= -->
+    <div class="main-workspace-grid">
+
+      <!-- Left Column: Vision Tracking Engine -->
+      <section class="vision-panel">
+        <div class="panel-section-title">
+          <h2><i class="fa-solid fa-eye"></i> Vision Engine</h2>
+          <button class="btn-secondary" id="sim-mode-btn" title="Toggle Mouse Simulation if you have no webcam">
+            <i class="fa-solid fa-sliders"></i> Simulator Mode
+          </button>
+        </div>
+
+        <!-- Webcam Frame -->
+        <div class="camera-feed-container">
+          <video id="webcam-video" class="video-element" autoplay playsinline muted></video>
+          <canvas id="landmarks-canvas" class="landmarks-canvas" width="640" height="480"></canvas>
+
+          <!-- Start Camera Overlay -->
+          <div class="camera-overlay" id="camera-overlay">
+            <i class="fa-solid fa-camera"></i>
+            <p>Allow webcam access to control the virtual Mac desktop using your real hand in real time.</p>
+            <button class="btn-start-camera" id="start-camera-btn">
+              <i class="fa-solid fa-play"></i> Enable Webcam Feed
+            </button>
+            <button class="btn-sim-mode" onclick="window.toggleMode()">
+              <i class="fa-solid fa-hand"></i> Test Switch Gesture Manually
+            </button>
+          </div>
+
+          <!-- 3-Second Recording Countdown Overlay -->
+          <div class="recording-countdown-overlay" id="recording-countdown-overlay" style="display: none;">
+            <div class="countdown-number" id="countdown-number">3</div>
+            <div class="countdown-label" id="countdown-label">Hold pose steady...</div>
+          </div>
+        </div>
+
+        <!-- Mode Indicator HUD -->
+        <div class="mode-hud-card">
+          <div class="mode-badge-row">
+            <span style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05rem; color: var(--text-muted);">Active State:</span>
+            <div class="mode-badge mode-mouse" id="mode-indicator-badge">
+              <i class="fa-solid fa-location-crosshairs"></i> Mouse Mode (Steering)
+            </div>
+          </div>
+
+          <div class="detected-gesture-row">
+            <span>Detected Gesture:</span>
+            <span class="detected-name" id="detected-gesture-name">None (Scanning...)</span>
+          </div>
+
+          <div class="detected-gesture-row">
+            <span>Similarity Match:</span>
+            <div class="similarity-meter-wrap">
+              <div class="sim-meter-bar">
+                <div class="sim-meter-fill" id="main-sim-meter-fill"></div>
+              </div>
+              <span class="sim-meter-percent" id="main-sim-meter-percent">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Virtual Mac Desktop Playground -->
+      <section class="virtual-mac-panel">
+        <!-- Mac Menu Bar -->
+        <div class="mac-menubar">
+          <div class="menubar-left">
+            <span class="apple-logo"><i class="fa-brands fa-apple"></i></span>
+            <span class="app-menu-name">GesturePlayground</span>
+            <span class="menu-item">File</span>
+            <span class="menu-item">Edit</span>
+            <span class="menu-item">View</span>
+            <span class="menu-item">Window</span>
+          </div>
+          <div class="menubar-right">
+            <span><i class="fa-solid fa-wifi"></i></span>
+            <span><i class="fa-solid fa-volume-high"></i> <span id="volume-val-text">65%</span></span>
+            <span><i class="fa-solid fa-battery-three-quarters"></i> 84%</span>
+            <span id="mac-clock-time">19:45</span>
+          </div>
+        </div>
+
+        <!-- Virtual Mac Desktop Surface -->
+        <div class="mac-desktop-viewport" id="mac-desktop-viewport">
+          <!-- Virtual Cursor -->
+          <div class="virtual-cursor" id="virtual-cursor">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5.5 3.2L18.5 16.2L12.7 17.5L9.5 23.5L6.5 22.2L9.7 16.2L5.5 3.2Z" fill="#ffffff" stroke="#101522" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Simulated Window -->
+          <div class="mac-window">
+            <div class="mac-window-titlebar">
+              <div class="traffic-lights">
+                <span class="traffic-light close"></span>
+                <span class="traffic-light minimize"></span>
+                <span class="traffic-light maximize"></span>
+              </div>
+              <div class="mac-window-title">macOS Vision Playground — Control Center</div>
+              <div style="width: 50px;"></div>
+            </div>
+
+            <div class="mac-window-content">
+              <div class="interactive-test-grid">
+                <!-- Test 1: Left Click -->
+                <div class="test-widget-card">
+                  <div class="widget-label"><i class="fa-solid fa-computer-mouse"></i> Test 1: Left Click</div>
+                  <button class="btn-test-click" id="test-click-btn">
+                    <i class="fa-solid fa-hand-pointer"></i> Click Me! (<span id="click-counter-val">0</span>)
+                  </button>
+                  <p style="font-size: 0.72rem; color: var(--text-muted);">In Action Mode, tap or point index finger.</p>
+                </div>
+
+                <!-- Test 2: Right Click -->
+                <div class="test-widget-card">
+                  <div class="widget-label"><i class="fa-solid fa-hand-peace"></i> Test 2: Right Click</div>
+                  <div class="right-click-zone" id="right-click-zone">
+                    <span>Pinch Thumb + Middle to trigger Right-Click</span>
+                    <!-- Context Menu -->
+                    <div class="mac-context-menu" id="mac-context-menu">
+                      <div class="context-menu-item"><i class="fa-solid fa-copy"></i> Copy Item</div>
+                      <div class="context-menu-item"><i class="fa-solid fa-paste"></i> Paste</div>
+                      <div class="context-menu-item"><i class="fa-solid fa-share"></i> Share to AirDrop</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Test 3: Scrollable Document -->
+                <div class="test-widget-card">
+                  <div class="widget-label"><i class="fa-solid fa-arrows-up-down"></i> Test 3: Trackpad Scroll</div>
+                  <div class="scroll-test-box" id="scroll-test-box">
+                    <p>1. [Log] MediaPipe 21 landmarks initialized.</p>
+                    <p>2. [Engine] Optical flow coordinates calculated.</p>
+                    <p>3. [Safety] Mouse mode locks clicks to prevent drift.</p>
+                    <p>4. [Switch] Open Palm triggers mode toggle chime.</p>
+                    <p>5. [Action] Single-shot click event dispatched.</p>
+                    <p>6. [Vision] Custom gesture vectors calibrated.</p>
+                    <p>7. [Scroll] Continuous tracking scrolls down smoothly.</p>
+                    <p>8. [Status] End of log stream. You reached the bottom!</p>
+                  </div>
+                </div>
+
+                <!-- Test 4: Volume & Media -->
+                <div class="test-widget-card">
+                  <div class="widget-label"><i class="fa-solid fa-sliders"></i> Test 4: Volume & Media</div>
+                  <div class="volume-slider-row">
+                    <i class="fa-solid fa-volume-low" style="font-size: 0.8rem; color: var(--text-muted);"></i>
+                    <div class="volume-bar-bg">
+                      <div class="volume-bar-fill" id="volume-bar-fill"></div>
+                    </div>
+                    <i class="fa-solid fa-volume-high" style="font-size: 0.8rem; color: var(--text-muted);"></i>
+                  </div>
+                  <button class="btn-secondary" id="media-play-btn" style="width: 100%; justify-content: center;">
+                    <i class="fa-solid fa-play"></i> Play / Pause (Peace Sign V)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Toast Notification -->
+          <div class="action-toast" id="action-toast">
+            <i class="fa-solid fa-circle-check"></i> <span>Ready</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =======================================================================
+         3. CALIBRATION & CUSTOM GESTURES (Harshit's Presets + Custom Recorder)
+         ======================================================================= -->
+    <section class="calibration-section">
+      <div class="calib-header">
+        <div class="calib-header-left">
+          <h2><i class="fa-solid fa-sliders" style="color: var(--accent-gold);"></i> Gesture Calibration & Custom Training</h2>
+          <p>Harshit’s pre-trained presets from <code>custom_gestures.json</code> are loaded below. You can test live similarity or record your own poses.</p>
+        </div>
+        <div class="calib-actions-row">
+          <button class="btn-secondary" id="reset-defaults-btn">
+            <i class="fa-solid fa-rotate-left"></i> Reset to Harshit's Defaults
+          </button>
+        </div>
+      </div>
+
+      <!-- Gestures Grid populated dynamically from default-gestures.js -->
+      <div class="gestures-cards-grid" id="gestures-cards-grid">
+        <!-- Rendered by demo.js -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Load Harshit's 10 Pre-Trained Vectors -->
+  <script src="default-gestures.js"></script>
+  <!-- Load Demo Simulator Engine -->
+  <script src="demo.js"></script>
+</body>
+</html>
